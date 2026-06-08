@@ -8,3 +8,4 @@ build/
 base_wallet*.json
 *keystore*.json
 cache/
+.pytest_cache/
