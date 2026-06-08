@@ -1,0 +1,8 @@
+{
+ "sid": "sharpe-optimal-hedge",
+ "stype": "lp",
+ "deposited_value_usd": 30000.0,
+ "stats": {
+  "rebalances": 2
+ }
+}

@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aerodrome-lp-studio"
+version = "0.1.0"
+description = "Aerodrome (Base) LP management + sniping primitives WITH a Streamlit dashboard, in one repo. Discover pools, read gauge emissions, compute position PnL & impermanent loss, mint/stake/remove on-chain — and visualize it. Mechanics only; tuned selection/range alpha stays private."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "dasein" }]
+keywords = ["aerodrome", "base", "concentrated-liquidity", "lp", "sniping", "defi", "dashboard", "streamlit", "impermanent-loss", "web3"]
+dependencies = [
+    "web3>=6.0",
+    "eth-account>=0.10",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "requests>=2.31",
+    "streamlit>=1.37",
+    "plotly>=5.18",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+aero-dashboard = "aero_dashboard.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aero_lp", "src/aero_dashboard"]
+
+[tool.ruff]
+line-length = 100
