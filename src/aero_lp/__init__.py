@@ -15,6 +15,12 @@ from .aerodrome import (  # noqa: F401
     SLIPSTREAM_V3_CONTRACTS,
     TOKEN_ADDRESSES,
     TransactionBuilder,
+    encrypt_key,
+    get_default_keystore_path,
+    get_default_wallet_address,
+    get_keystore_address,
+    load_key,
 )
+from .backtest import LPPosition, create_position, hodl_value  # noqa: F401
 
 __version__ = "0.1.0"

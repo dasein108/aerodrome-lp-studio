@@ -5,12 +5,17 @@ Delegates core V3 math to the shared aero_lp.math module.
 Keeps Aerodrome-specific helpers (price display, formatting) here.
 """
 
-from typing import Tuple
-
 # Re-export shared math that Aerodrome modules import from here
 from ..math.tick_math import Q96, Q128, U256_WRAP, tick_to_price_decimals as tick_to_price, sqrt_price_to_price_decimals as sqrt_price_to_price
 from ..math.liquidity_math import amounts_from_liquidity_decimals as get_amounts_from_liquidity
 from ..math.fee_math import calculate_fees_from_ticks
+
+# Public surface — these are intentional re-exports consumed by other aerodrome modules.
+__all__ = [
+    "Q96", "Q128", "U256_WRAP", "tick_to_price", "sqrt_price_to_price",
+    "get_amounts_from_liquidity", "calculate_fees_from_ticks",
+    "should_invert_price_display", "format_price",
+]
 
 
 def should_invert_price_display(token0_addr: str) -> bool:

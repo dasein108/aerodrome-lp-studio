@@ -11,16 +11,12 @@ from typing import Optional
 from web3 import Web3
 
 from .contracts import (
-    SLIPSTREAM_CONTRACTS,
     SLIPSTREAM_V3_CONTRACTS,
     TOKEN_ADDRESSES,
-    CL100_POOL_ABI,
 )
-from .fetcher import build_web3_bulk, CL_FACTORY, CL_FACTORY_ABI, NFPM_ABI, NFPM_ADDR, ZERO_ADDR
-from .cache import warm_token_cache, warm_pool_cache, fetch_slot0_batch, get_token_info, get_pool_info
-from .cl_math import tick_to_price, sqrt_price_to_price, should_invert_price_display
+from .fetcher import build_web3_bulk, CL_FACTORY, CL_FACTORY_ABI, ZERO_ADDR
+from .cache import warm_token_cache, fetch_slot0_batch, get_token_info
 from .multicall import multicall, encode_call, make_decoder, McCall
-from ..math import tick_to_sqrt_price_x96, amounts_from_liquidity_decimals
 
 logger = logging.getLogger(__name__)
 
@@ -344,7 +340,6 @@ class PoolDiscovery:
         if tick <= tick_lower or tick >= tick_upper:
             return True
 
-        range_width = tick_upper - tick_lower
         distance_to_lower = tick - tick_lower
         distance_to_upper = tick_upper - tick
 

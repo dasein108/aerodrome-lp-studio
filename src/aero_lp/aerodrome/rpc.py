@@ -56,18 +56,15 @@ logger = logging.getLogger(__name__)
 
 # ── Endpoint tiers ───────────────────────────────────────────────────────────
 
-# Premium (keyed) — fast, low latency, metered credits.
-# QuikNode endpoint removed 2026-05-10 — sustained TLSV1_ALERT_INTERNAL_ERROR on
-# the `magical-serene-layer` host left it unusable. Even with rotation working,
-# the unhealthy provider was causing every call to wait for the SSL timeout
-# before falling through. Re-add only after replacing the host (or upgrading
-# to a fresh QuikNode endpoint).
+# Premium (keyed) — fast, low latency, metered credits. NEVER hardcode keys here:
+# supply full keyed URLs via env so they stay out of source / git history. Each var
+# is optional; unset → that provider is skipped and we fall back to the free tier.
+#   ALCHEMY_BASE_URL=https://base-mainnet.g.alchemy.com/v2/<key>
+#   ZAN_BASE_URL=https://api.zan.top/node/v1/base/mainnet/<key>
 _PREMIUM_ENDPOINTS = [
-    ("alchemy", "https://base-mainnet.g.alchemy.com/v2/54ZyzoOn4XcRwfG7_uUhv"),
-    (
-        "zan",
-        "https://api.zan.top/node/v1/base/mainnet/599bfb8a11104132af5de1ab71be05b7",
-    ),
+    (name, url)
+    for name, var in (("alchemy", "ALCHEMY_BASE_URL"), ("zan", "ZAN_BASE_URL"))
+    if (url := os.environ.get(var))
 ]
 
 # Free public — no auth, aggressive rate limits. Order = empirical reliability,

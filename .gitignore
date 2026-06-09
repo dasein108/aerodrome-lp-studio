@@ -9,3 +9,9 @@ base_wallet*.json
 *keystore*.json
 cache/
 .pytest_cache/
+.venv2/
+examples/sample-snapshots/backtest-demo/
+examples/sample-snapshots/backtest-s17/
+.idea/
+.vscode/
+.DS_Store

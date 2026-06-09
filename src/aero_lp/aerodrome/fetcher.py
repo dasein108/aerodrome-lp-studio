@@ -10,7 +10,7 @@ High-performance implementation based on aero_WORKING2.py:
 """
 
 import time
-from typing import List, Dict, Optional
+from typing import List, Dict
 from web3 import Web3
 
 from .multicall import multicall, encode_call, make_decoder, McCall
@@ -22,7 +22,7 @@ from .cache import (
 )
 from .cl_math import (
     get_amounts_from_liquidity, sqrt_price_to_price, tick_to_price,
-    calculate_fees_from_ticks, should_invert_price_display, format_price
+    calculate_fees_from_ticks
 )
 
 # Contract addresses

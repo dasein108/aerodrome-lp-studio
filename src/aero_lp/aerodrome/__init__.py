@@ -15,6 +15,13 @@ from .contracts import (  # noqa: F401
 from .executor import AerodromeExecutor  # noqa: F401
 from .executor_interface import ExecutorProtocol  # noqa: F401
 from .gauge_monitor import GaugeMonitor  # noqa: F401
+from .keystore import (  # noqa: F401
+    encrypt_key,
+    get_default_keystore_path,
+    get_default_wallet_address,
+    get_keystore_address,
+    load_key,
+)
 from .pool_discovery import PoolDiscovery  # noqa: F401
 from .tx_builder import TransactionBuilder, TransactionRevertedError  # noqa: F401
 from .types_write import (  # noqa: F401

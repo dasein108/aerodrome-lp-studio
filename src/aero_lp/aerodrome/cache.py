@@ -10,8 +10,6 @@ Two-tier caching:
 
 import json
 import logging
-import os
-import time
 from pathlib import Path
 from typing import Dict, Tuple, List, Optional
 from web3 import Web3

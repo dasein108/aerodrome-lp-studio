@@ -373,7 +373,6 @@ class AerodromeExecutor:
         Returns TxResult with data={"amount0": int, "amount1": int} (raw wei,
         principal only) parsed from the DecreaseLiquidity event.
         """
-        slippage = slippage_bps or self.slippage_bps
         deadline = self.tx.get_deadline()
 
         params = (token_id, liquidity, 0, 0, deadline)  # No min amounts for decrease
@@ -775,7 +774,7 @@ class AerodromeExecutor:
             target_frac0 = val0_per_l / total if total > 0 else 0.5
 
         # Get USD prices for threshold check
-        from .voter_data import _get_token_price_usd
+        from .prices import _get_token_price_usd
 
         cache: dict = {}
         t0_price_usd = _get_token_price_usd(self.w3, token0, cache)
@@ -1092,7 +1091,7 @@ class AerodromeExecutor:
 
         # Cap mint amounts to strategy budget (multi-wallet sharing)
         if max_deploy_usd > 0:
-            from .voter_data import _get_token_price_usd
+            from .prices import _get_token_price_usd
             from .cache import get_token_info, warm_token_cache
 
             warm_token_cache(self.w3, [token0, token1])
@@ -1309,7 +1308,7 @@ class AerodromeExecutor:
 
                 # Check USD value
                 from .cache import get_token_info, warm_token_cache
-                from .voter_data import _get_token_price_usd
+                from .prices import _get_token_price_usd
 
                 warm_token_cache(self.w3, [sell_token])
                 info = get_token_info(sell_token)
@@ -1480,7 +1479,7 @@ class AerodromeExecutor:
         Returns total idle USD.
         """
         from .cache import get_token_info, warm_token_cache
-        from .voter_data import _get_token_price_usd
+        from .prices import _get_token_price_usd
         from .contracts import TOKEN_ADDRESSES
 
         check_tokens = set(Web3.to_checksum_address(t) for t in expected_tokens)
@@ -1523,7 +1522,7 @@ class AerodromeExecutor:
         when no AERO pool exists for the chosen target.
         """
         from .contracts import TOKEN_ADDRESSES
-        from .voter_data import _get_token_price_usd
+        from .prices import _get_token_price_usd
 
         aero_addr = Web3.to_checksum_address(TOKEN_ADDRESSES["AERO"])
         aero_bal = self._get_token_balance(aero_addr)
@@ -1603,7 +1602,7 @@ class AerodromeExecutor:
         or if the balance is dust.
         """
         from .contracts import TOKEN_ADDRESSES
-        from .voter_data import _get_token_price_usd
+        from .prices import _get_token_price_usd
 
         aero_addr = Web3.to_checksum_address(TOKEN_ADDRESSES["AERO"])
         aero_bal = self._get_token_balance(aero_addr)

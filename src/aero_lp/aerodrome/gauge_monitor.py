@@ -7,7 +7,7 @@ by emission efficiency. Core data layer for the AERO Emission Sniper.
 
 Reuses:
 - Voter.gauges(pool) from contracts.py
-- Price oracle from voter_data.py
+- Price oracle from prices.py
 - Multicall infrastructure
 - PoolDiscovery for pool lookups
 """
@@ -19,15 +19,13 @@ from typing import Optional
 from web3 import Web3
 
 from .cache import get_token_info, warm_token_cache
-from .cl_math import tick_to_price
 from .contracts import (
     AERODROME_CONTRACTS,
     CL100_POSITION_MANAGER_ABI,
-    GAUGE_ABI,
     TOKEN_ADDRESSES,
     VOTER_ABI,
 )
-from .fetcher import build_web3_bulk, NFPM_ADDR
+from .fetcher import build_web3_bulk
 from .multicall import McCall, encode_call, make_decoder, multicall
 from .pool_discovery import PoolDiscovery, PoolState
 from ..math.il_math import compute_il_from_ticks
@@ -132,11 +130,11 @@ class GaugeMonitor:
         self._price_cache: dict[str, float] = {}
 
     def _get_aero_price(self) -> float:
-        """Get AERO/USD price. Uses voter_data price oracle."""
+        """Get AERO/USD price. Uses prices.py oracle."""
         if self._price_cache:
             return self._price_cache.get("aero", 0.0)
-        # Import here to avoid circular — voter_data has the price oracle
-        from .voter_data import _warm_price_cache
+        # Import here to avoid circular — prices.py has the price oracle
+        from .prices import _warm_price_cache
         _warm_price_cache(self.w3, self._price_cache)
         aero_addr = TOKEN_ADDRESSES["AERO"].lower()
         aero_price = self._price_cache.get(aero_addr, 0.0)
@@ -325,14 +323,13 @@ class GaugeMonitor:
         # Parse slot0 — multicall returns tuple for multi-output
         slot0 = results[0]
         if isinstance(slot0, (list, tuple)):
-            sqrt_price_x96, current_tick = int(slot0[0]), int(slot0[1])
+            _, current_tick = int(slot0[0]), int(slot0[1])
         else:
             # Fallback: raw call
             # RPC: BULK — slot0 fallback for liquidity-display path. Used by
             # PnL computation (not pre-tx). See cache.fetch_slot0_batch
             # for the cached primary path.
             slot0_data = self.w3.eth.call({"to": pool_address, "data": "0x3850c7bd"})
-            sqrt_price_x96 = int.from_bytes(slot0_data[0:32], "big")
             current_tick = int.from_bytes(slot0_data[32:64], "big")
             if current_tick >= 2**255:
                 current_tick -= 2**256
@@ -458,7 +455,6 @@ class GaugeMonitor:
         gauge_address = Web3.to_checksum_address(gauge_address)
 
         if not wallet:
-            import os
             # Try to get wallet from keystore or env
             try:
                 from .executor import AerodromeExecutor
@@ -537,7 +533,6 @@ class GaugeMonitor:
         #                     tickLower, tickUpper, liquidity, feeGrowth0, feeGrowth1, owed0, owed1)
         token0_addr = pos[2]
         token1_addr = pos[3]
-        tick_spacing = pos[4]
         tick_lower = pos[5]
         tick_upper = pos[6]
         liquidity = pos[7]
@@ -571,7 +566,7 @@ class GaugeMonitor:
                                    t0_info[1], t1_info[1])
 
         # Position value (amounts at current price)
-        from ..math import amounts_from_liquidity_decimals, tick_to_sqrt_price_x96
+        from ..math import amounts_from_liquidity_decimals
         amount0, amount1 = amounts_from_liquidity_decimals(
             liquidity, pool_state.sqrt_price_x96, tick_lower, tick_upper,
             t0_info[1], t1_info[1],
@@ -579,7 +574,7 @@ class GaugeMonitor:
 
         # Get token prices for USD value
         aero_price = self._get_aero_price()
-        from .voter_data import _get_token_price_usd
+        from .prices import _get_token_price_usd
         t0_price = _get_token_price_usd(self.w3, token0_addr, self._price_cache)
         t1_price = _get_token_price_usd(self.w3, token1_addr, self._price_cache)
         position_value_usd = amount0 * t0_price + amount1 * t1_price
@@ -665,7 +660,7 @@ class GaugeMonitor:
 
         estimated_gas = 550_000  # conservative estimate for 8-step rebalance
         rebalance_cost_eth = (gas_price * estimated_gas) / 1e18
-        from .voter_data import _get_token_price_usd
+        from .prices import _get_token_price_usd
         eth_price = _get_token_price_usd(self.w3, TOKEN_ADDRESSES["WETH"], self._price_cache)
         rebalance_cost_usd = rebalance_cost_eth * eth_price
 

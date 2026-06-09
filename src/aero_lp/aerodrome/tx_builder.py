@@ -8,7 +8,6 @@ Supports dry-run mode (simulation only) and EIP-1559 gas pricing.
 import logging
 import os
 import re
-import time
 from typing import Optional
 
 from web3 import Web3
