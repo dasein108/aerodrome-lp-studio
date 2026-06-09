@@ -131,7 +131,7 @@ class SessionAnalyzer:
         strategy: str = "unknown",
         pair: str = "unknown",
     ):
-        self.log_dir = log_dir
+        self.log_dir = Path(log_dir)
         self.strategy = strategy
         self.pair = pair
         self._snapshots: list[dict] = []

@@ -10,16 +10,23 @@ pools, read gauge emissions, compute position PnL & impermanent loss, mint/stake
 
 ## Two halves, one install
 ```
-src/aero_lp/          on-chain primitives  (pool discovery · gauge/emission · PnL & IL · mint/stake/remove executor · deployment registry · math · backtest/ CL valuation)
-src/aero_dashboard/   Streamlit UI         (JSONL loaders · equity/drawdown/metrics components · metrics.py SessionAnalyzer · live.py glue → aero_lp)
-examples/             manage_demo.py (live PnL) · snipe_demo.py (emission rank + dry-run mint) · backtest_lp.py (offline sim) · sample-snapshots/ (offline demo data)
+src/aero_lp/          on-chain primitives
+                      pool discovery · gauge/emission · PnL & IL · mint/stake/remove executor
+                      deployment registry · math · backtest CL valuation
+
+src/aero_dashboard/   Streamlit UI
+                      JSONL loaders · equity/drawdown/metrics components
+                      metrics.py SessionAnalyzer · live.py glue → aero_lp
+
+examples/             manage_demo.py (live PnL) · snipe_demo.py (rank + dry-run mint)
+                      backtest_lp.py (offline sim) · sample-snapshots/ (demo data)
 ```
 `pip install -e .` gives you both: `import aero_lp` to act on-chain, `aero-dashboard` (or `streamlit run`) to visualize.
 
 ## Run the dashboard (offline, no keys)
 ```bash
 pip install -e .
-streamlit run src/aero_dashboard/app.py        # 3 bundled sample strategies: equity, drawdown, metrics, hedge ratio
+streamlit run src/aero_dashboard/app.py   # 3 bundled samples: equity, drawdown, metrics, hedge
 ```
 
 ## Encrypted wallet (recommended for live)
@@ -27,14 +34,14 @@ Keys are encrypted at rest (Ethereum keystore — scrypt + AES-128-CTR). Only th
 at runtime; no plaintext key ever touches disk or the env.
 
 ```bash
-python -m aero_lp.aerodrome.cli_keystore generate   # new wallet → encrypted keystore (prompts password)
-python -m aero_lp.aerodrome.cli_keystore encrypt     # or encrypt a key you already have
-python -m aero_lp.aerodrome.cli_keystore info        # show address (no decrypt)
-python -m aero_lp.aerodrome.cli_keystore verify      # test decryption
+python -m aero_lp.aerodrome.cli_keystore generate  # new wallet → keystore (prompts password)
+python -m aero_lp.aerodrome.cli_keystore encrypt   # or encrypt a key you already have
+python -m aero_lp.aerodrome.cli_keystore info      # show address (no decrypt)
+python -m aero_lp.aerodrome.cli_keystore verify    # test decryption
 ```
 Default keystore file is `base_wallet.json` (override with `KEYSTORE_PATH`). At runtime:
 ```bash
-export KEYSTORE_PASSWORD='...'        # the only secret in the env; the key stays encrypted on disk
+export KEYSTORE_PASSWORD='...'   # only secret in the env; key stays encrypted on disk
 ```
 The executor resolves a key automatically, in order: explicit `private_key=` → **encrypted keystore**
 (`KEYSTORE_PATH` + `KEYSTORE_PASSWORD`) → plaintext `BASE_PRIVATE_KEY`. So once the keystore + password
@@ -50,13 +57,15 @@ manual funding (ETH for gas + pair tokens on Base).
 
 ## Manage / snipe (live — needs an RPC)
 ```python
-from aero_dashboard.live import live_positions_frame          # toolkit → dashboard frame
+from aero_dashboard.live import live_positions_frame   # toolkit → dashboard frame
 df = live_positions_frame(rpc_url, [{"token_id": 1073536, "gauge": "0x61E0B104..."}])
 # df has equity_usd, il_pct, in_range, aero_per_day — render it in the dashboard
 
 from aero_lp import GaugeMonitor, AerodromeExecutor, SLIPSTREAM_V3_CONTRACTS
-gm = GaugeMonitor(rpc_url=rpc)                                 # read emissions / PnL
-ex = AerodromeExecutor(dry_run=True, nfpm_address=SLIPSTREAM_V3_CONTRACTS["nfpm"], ...)  # mint/stake (dry-run)
+gm = GaugeMonitor(rpc_url=rpc)   # read emissions / PnL
+ex = AerodromeExecutor(          # mint/stake (dry-run)
+    dry_run=True, nfpm_address=SLIPSTREAM_V3_CONTRACTS["nfpm"], rpc_url=rpc,
+)
 ```
 See `examples/manage_demo.py` and `examples/snipe_demo.py`. Writes default to **dry-run**; supply RPC +
 keystore/private key (`.env.example`) to send. Verify `gauge.nft() == executor.nfpm` before staking a
@@ -80,7 +89,7 @@ rebalance efficiency — the same metrics used on paper/live data). What's *not*
 feed** and the **rebalance rule** — those are yours (real candles + your edge).
 
 ```bash
-python examples/backtest_lp.py        # synthetic price path → snapshots.jsonl → printed metrics
+python examples/backtest_lp.py   # synthetic price path → snapshots.jsonl → printed metrics
 # → return / sharpe / max drawdown / time-in-range / rebalances, renderable in the dashboard
 ```
 ```python
@@ -90,7 +99,7 @@ v   = pos.value_at(22.0)               # CL value at a new price
 il  = v - hodl_value(10_000, 20.0, 22.0)   # LP vs holding the tokens (impermanent loss)
 
 from aero_dashboard import SessionAnalyzer
-SessionAnalyzer.load("examples/sample-snapshots/sharpe-optimal-hedge").summary()  # score any snapshots.jsonl run
+SessionAnalyzer.load("examples/sample-snapshots/sharpe-optimal-hedge").summary()  # score a run
 ```
 Runnable examples, same engine, one per strategy family:
 - **`examples/backtest_lp.py`** — **S1** sniper: neutral centered range, re-center on out-of-range.
@@ -116,7 +125,7 @@ many windows and judge against the *distribution*:
 ```python
 from aero_lp.backtest import pair_price_path, sliding_windows, bootstrap_windows, summarize
 prices = pair_price_path("WETH", "USDC", "1h", 1000)
-rets = [run_s1(w) for w in sliding_windows(prices, window=168, stride=24)]   # 7-day windows, 1-day step
+rets = [run_s1(w) for w in sliding_windows(prices, window=168, stride=24)]  # 7d win, 1d step
 summarize(rets)   # → {mean, median, p5, p95, win_rate, ...}
 ```
 Your own signal/rule still replaces the stubs. (`scenario_builder` regime labelling / signal-driven sims
@@ -126,7 +135,7 @@ Your own signal/rule still replaces the stubs. (`scenario_builder` regime labell
 it from a live position rather than hardcoding —
 ```python
 from aero_lp import GaugeMonitor
-from aero_lp.backtest import live_position_apr        # = aero_per_day_usd * 365 / position_value_usd
+from aero_lp.backtest import live_position_apr   # = aero_per_day_usd * 365 / position_value_usd
 apr = live_position_apr(GaugeMonitor(rpc_url=RPC), token_id, gauge)["apr_pct"]   # e.g. 192%
 ```
 `live_gauge_inputs(...)` returns the liquidity-share inputs (gauge AERO/day, AERO price, active-tick TVL)
@@ -140,7 +149,7 @@ construction, signal-driven sims, rebalance policies). Those are the alpha. You 
 
 ## Test
 ```bash
-pip install -e ".[dev]" && pytest      # toolkit primitives + IL math + dashboard headless render + alpha-absence
+pip install -e ".[dev]" && pytest   # primitives + IL math + dashboard render + alpha-absence
 ```
 
 ## License

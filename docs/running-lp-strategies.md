@@ -48,9 +48,9 @@ export BASE_RPC_URL="https://mainnet.base.org"   # or your provider URL
 
 **Encrypted wallet** (recommended — no plaintext key on disk):
 ```bash
-python -m aero_lp.aerodrome.cli_keystore generate   # new wallet → encrypted keystore, prompts password
-python -m aero_lp.aerodrome.cli_keystore info        # prints the address — fund THIS
-export KEYSTORE_PASSWORD='...'                        # only the password lives in the env
+python -m aero_lp.aerodrome.cli_keystore generate  # new wallet → keystore, prompts password
+python -m aero_lp.aerodrome.cli_keystore info      # prints the address — fund THIS
+export KEYSTORE_PASSWORD='...'                     # only the password lives in the env
 ```
 (Or `export BASE_PRIVATE_KEY=0x...` for a plaintext key. The executor resolves
 `private_key=` → keystore → `BASE_PRIVATE_KEY` automatically.)
@@ -77,7 +77,8 @@ cbbtc = TOKEN_ADDRESSES["cbBTC"]    # 0xcbB7...33Bf  (8 decimals)
 
 disc = PoolDiscovery(rpc)
 for p in disc.find_pools(weth, cbbtc, tick_spacings=[50]):     # only CL50
-    print(p.tick_spacing, p.pool_address, "tick", p.current_tick, "price", p.price, "fee_bps", p.fee_bps)
+    print(p.tick_spacing, p.pool_address, "tick", p.current_tick,
+          "price", p.price, "fee_bps", p.fee_bps)
 ```
 
 > **Reality check:** WETH/cbBTC liquidity on Aerodrome currently concentrates on **CL10**
@@ -105,13 +106,13 @@ print("snipe", best.pool_address, "gauge", best.gauge_address,
       "aero/day", best.aero_per_day, "eff", best.efficiency)
 
 # Tight range around current price (sniper = narrow, capital-efficient)
-rng = disc.suggest_range(best.pool_address, width_bps=300)            # ±1.5%  ← YOUR width (alpha)
+rng = disc.suggest_range(best.pool_address, width_bps=300)   # ±1.5%  ← YOUR width (alpha)
 
 ex = AerodromeExecutor(
     nfpm_address=SLIPSTREAM_V3_CONTRACTS["nfpm"],
     cl_factory_address=SLIPSTREAM_V3_CONTRACTS["cl_factory"],
     rpc_url=rpc,
-    dry_run=True,                                        # ← keep True until you've eyeballed output
+    dry_run=True,   # ← keep True until you've eyeballed output
 )
 print("wallet", ex.address)
 ex.check_gas_reserve()
@@ -119,8 +120,8 @@ ex.check_gas_reserve()
 res = ex.mint_position(MintParams(
     token0=weth, token1=cbbtc, tick_spacing=50,
     tick_lower=rng.tick_lower, tick_upper=rng.tick_upper,
-    amount0_desired=int(0.05 * 10**18),                  # 0.05 WETH (18 dec) — your sizing
-    amount1_desired=int(0.002 * 10**8),                  # 0.002 cbBTC (8 dec)
+    amount0_desired=int(0.05 * 10**18),   # 0.05 WETH (18 dec) — your sizing
+    amount1_desired=int(0.002 * 10**8),   # 0.002 cbBTC (8 dec)
 ))
 print("minted token_id", res.token_id)
 
@@ -139,7 +140,7 @@ bias), hold it, and rebalance when price leaves it. The *signal* that sets the s
 
 ```python
 pool = disc.find_best_pool(weth, cbbtc)                  # or a specific CL50 pool from §2
-rng  = disc.suggest_range(pool.pool_address, width_bps=800)   # ±4% symmetric ← widen/skew = YOUR signal
+rng  = disc.suggest_range(pool.pool_address, width_bps=800)   # ±4% ← widen/skew = YOUR signal
 
 # (directional skew: bias the range by shifting both ticks up/down by N*tick_spacing
 #  to lean long/short the base token — your signal decides N.)
@@ -166,16 +167,16 @@ print(f"value ${pnl.position_value_usd:.2f}  IL {pnl.il_pct:.2f}%  "
       f"in_range={pnl.in_range}  AERO/day {pnl.aero_per_day:.3f} (${pnl.aero_per_day_usd:.2f})  "
       f"pending {pnl.aero_earned:.3f} AERO")
 
-rec = gm.should_rebalance(res.token_id, gauge)           # RebalanceRecommendation
-print(rec.recommendation, "—", rec.reason,               # "hold" | "rebalance" | "wait" | "skip"
+rec = gm.should_rebalance(res.token_id, gauge)   # RebalanceRecommendation
+print(rec.recommendation, "—", rec.reason,       # "hold" | "rebalance" | "wait" | "skip"
       f"breakeven {rec.hours_to_breakeven:.1f}h, cost ${rec.rebalance_cost_usd:.2f}")
 
-if rec.recommendation == "rebalance":                    # ← S1: also re-check rank_pools first
+if rec.recommendation == "rebalance":   # ← S1: also re-check rank_pools first
     new = disc.suggest_range(pool.pool_address, width_bps=800)
-    rb = ex.rebalance(                                   # unstake → remove → re-mint → re-stake (atomic)
+    rb = ex.rebalance(   # unstake → remove → re-mint → re-stake (atomic)
         res.token_id, new.tick_lower, new.tick_upper, gauge_address=gauge,
     )
-    print("rebalanced → new token_id", rb.new_token_id)  # RebalanceResult; state moves to the new NFT
+    print("rebalanced → new token_id", rb.new_token_id)   # state moves to the new NFT
 ```
 
 Run this on a timer (cron / `while True: sleep`). `should_rebalance` already weighs lost emissions
@@ -194,7 +195,7 @@ If you hold only ETH/WETH, convert/wrap to get both legs:
 
 ```python
 ex.auto_wrap_eth()                                       # ETH → WETH, keeps a gas reserve
-from aero_lp.aerodrome import SwapParams                 # SwapParams lives in the aerodrome subpackage
+from aero_lp.aerodrome import SwapParams   # SwapParams lives in the aerodrome subpackage
 ex.swap_exact_input(SwapParams(
     token_in=weth, token_out=cbbtc,
     amount_in=int(0.02 * 10**18), tick_spacing=50,       # swap ~half a leg into cbBTC
@@ -209,7 +210,7 @@ ex.swap_exact_input(SwapParams(
 ```python
 ex.unstake(res.token_id, gauge)        # stop emissions, NFT back to wallet
 ex.claim_rewards(res.token_id, gauge)  # collect pending AERO
-ex.close_position(res.token_id)        # decrease ALL liquidity → collect fees → verify → burn (one call)
+ex.close_position(res.token_id)        # decrease ALL liq → collect fees → burn (one call)
 ```
 `close_position` reads the NFT's current liquidity, pulls 100% of it, collects owed token0/token1
 (retrying if the NFPM holds dust), then burns the empty NFT. If you want the steps separately:
@@ -229,7 +230,7 @@ df = live_positions_frame(rpc, [{"token_id": res.token_id, "gauge": gauge}])
 # columns: token_id, equity_usd, deposited_value_usd, il_pct, in_range, aero_per_day
 ```
 ```bash
-streamlit run src/aero_dashboard/app.py      # offline sample books; wire df in for your live book
+streamlit run src/aero_dashboard/app.py   # offline sample books; wire df in for live
 ```
 Same UI renders offline backtest snapshots and your live position — `live.py` is the bridge.
 
