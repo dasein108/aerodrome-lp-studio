@@ -1,5 +1,7 @@
 # aerodrome-lp-studio
 
+Related articles: [The Agentic Quant Desk · Part 1: Building the Harness](https://medium.com/@acidpictures/building-an-agentic-quant-desk-d0820ae6ec95)
+
 **Aerodrome (Base) LP management + sniping primitives, *with* a dashboard — in one repo.** Discover
 pools, read gauge emissions, compute position PnL & impermanent loss, mint/stake/remove on-chain, and
 **see it all** in a Streamlit UI.
