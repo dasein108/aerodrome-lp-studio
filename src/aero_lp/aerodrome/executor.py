@@ -573,8 +573,34 @@ class AerodromeExecutor:
         return _receipt_to_result(receipt)
 
     def unstake(self, token_id: int, gauge_address: str) -> TxResult:
-        """Unstake NFT from gauge. Auto-claims all pending AERO rewards."""
+        """Unstake NFT from gauge. Auto-claims all pending AERO rewards.
+
+        Idempotent. ``gauge.withdraw()`` reverts ``"NA"`` when ``msg.sender`` is
+        not the staker — which is what a partially-completed prior close
+        produces: unstake succeeded (NFT → wallet) but the following
+        decrease/collect/burn reverted, so a naive close retries the *whole*
+        sequence from unstake and loops forever on "NA". Guard: if the NFT
+        already sits in the wallet it is not staked — return a no-op success so
+        a resumable close (skip-decrease-when-liq-0 → collect → burn) proceeds.
+        """
         gauge_address = Web3.to_checksum_address(gauge_address)
+        # On-chain stake check — ownerOf on the gauge's own NFPM.
+        nfpm_addr = Web3.to_checksum_address(self.get_nfpm_for_gauge(gauge_address))
+        nfpm = self.w3.eth.contract(address=nfpm_addr, abi=NFPM_FULL_ABI)
+        try:
+            owner = nfpm.functions.ownerOf(token_id).call()
+        except Exception:
+            owner = None  # token missing/burned — let withdraw surface the real error
+        if owner is not None and owner == self.tx.address:
+            logger.info(
+                "NFT #%d already unstaked (owner=wallet) — skipping gauge.withdraw, "
+                "close can proceed to decrease/collect/burn",
+                token_id,
+            )
+            return TxResult(
+                tx_hash="", gas_used=0, success=True,
+                data={"skipped": "already_unstaked"},
+            )
         gauge = self.w3.eth.contract(address=gauge_address, abi=CL_GAUGE_FULL_ABI)
         data = gauge.encode_abi("withdraw", args=[token_id])
         receipt = self.tx.send_tx(gauge_address, bytes.fromhex(data[2:]))
