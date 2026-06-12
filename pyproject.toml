@@ -26,6 +26,7 @@ dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.scripts]
 aero-dashboard = "aero_dashboard.__main__:main"
+aero-lp = "aero_lp.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/aero_lp", "src/aero_dashboard"]
